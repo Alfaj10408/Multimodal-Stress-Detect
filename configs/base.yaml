@@ -1,0 +1,98 @@
+# =========================================================
+# Multi-Modal Stress Detection using Wearables
+# Base Configuration
+# =========================================================
+
+project:
+  name: multimodal_stress_detection
+  seed: 42
+  device: cpu            # cpu | cuda
+  log_interval: 20
+
+# ---------------------------------------------------------
+# Dataset Configuration
+# ---------------------------------------------------------
+dataset:
+  sampling_rate:
+    hrv: 250              # Hz (PPG/ECG-derived HRV)
+    eda: 32               # Hz (EDA sensor)
+
+  window_size: 60         # seconds
+  window_stride: 30       # seconds
+
+  raw_data_path: data/raw/
+  processed_data_path: data/processed/
+
+# ---------------------------------------------------------
+# HRV Feature Extraction
+# ---------------------------------------------------------
+hrv_features:
+  time_domain:
+    - mean_rr
+    - sdnn
+    - rmssd
+    - pnn50
+
+  frequency_domain:
+    - lf_power
+    - hf_power
+    - lf_hf_ratio
+
+# ---------------------------------------------------------
+# EDA Feature Extraction
+# ---------------------------------------------------------
+eda_features:
+  time_domain:
+    - tonic_level
+    - phasic_mean
+    - scr_count
+
+  statistical:
+    - mean
+    - std
+    - skewness
+
+# ---------------------------------------------------------
+# Feature Fusion
+# ---------------------------------------------------------
+fusion:
+  method: concatenate      # concatenate | attention
+  normalize: true
+
+# ---------------------------------------------------------
+# Model Configuration
+# ---------------------------------------------------------
+model:
+  type: lstm
+  input_dim: 32            # updated dynamically after feature fusion
+  hidden_dim: 64
+  num_layers: 2
+  dropout: 0.3
+  bidirectional: true
+
+# ---------------------------------------------------------
+# Training Configuration
+# ---------------------------------------------------------
+training:
+  task: classification     # classification | regression
+  num_classes: 3           # low / medium / high stress
+
+  batch_size: 64
+  epochs: 40
+  learning_rate: 0.001
+  weight_decay: 0.0001
+
+  optimizer: adam
+  scheduler: reduce_on_plateau
+
+  save_checkpoint: true
+  checkpoint_dir: checkpoints/
+
+# ---------------------------------------------------------
+# Evaluation
+# ---------------------------------------------------------
+evaluation:
+  metrics:
+    - accuracy
+    - f1_macro
+    - auroc
